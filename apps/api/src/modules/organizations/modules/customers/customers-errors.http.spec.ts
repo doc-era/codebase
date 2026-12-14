@@ -205,7 +205,7 @@ describe('Customers errors (HTTP)', () => {
       .set('Accept-Language', 'en');
     expect(en.status).toBe(403);
     expect(en.body.code).toBe('errors.customers.productInactive');
-    expect(en.body.message).toContain('Customer Management');
+    expect(en.body.message).toContain('Client Management');
     const pt = await request(app.getHttpServer()).get(path);
     expect(pt.body.message).toBe(
       'O produto Gestão de Clientes não está ativo para esta organização. Entre em contato com o suporte para habilitar este recurso.',

@@ -113,6 +113,8 @@ describe('GetAuditLogDetailsUseCase', () => {
       });
 
       expect(result.member.name).toBe('Jane Smith');
+      // Same field the list returns; the web's actor label reads it.
+      expect(result.memberName).toBe('Jane Smith');
       expect(result.member.email).toBe(user.email);
     });
 
@@ -324,6 +326,7 @@ describe('GetAuditLogDetailsUseCase', () => {
       expect(result.memberId).toBeNull();
       expect(result.member?.name).toBeFalsy();
       expect(result.member?.email).toBeFalsy();
+      expect(result.memberName).toBeNull();
       expect(result.isSystemAction).toBe(true);
     });
 

@@ -1,25 +1,25 @@
 {
   "toast": {
-    "created": "Customer created successfully",
-    "createError": "Could not create the customer",
-    "updated": "Customer updated successfully",
-    "updateError": "Could not update the customer",
-    "deleted": "Customer deleted successfully",
-    "deleteError": "Could not delete the customer"
+    "created": "Client created successfully",
+    "createError": "Could not create the client",
+    "updated": "Client updated successfully",
+    "updateError": "Could not update the client",
+    "deleted": "Client deleted successfully",
+    "deleteError": "Could not delete the client"
   },
   "list": {
-    "title": "Customers",
-    "description": "Your customers, their documents and the services for each one.",
-    "new": "New customer",
-    "panelAria": "Customer list",
-    "count": "{count} {count, plural, =1 {customer} other {customers}}",
-    "loadingAria": "Loading customers",
-    "loadError": "Could not load the customers",
-    "noResults": "No customers found",
+    "title": "Clients",
+    "description": "Your clients, their documents and the services for each one.",
+    "new": "New client",
+    "panelAria": "Client list",
+    "count": "{count} {count, plural, =1 {client} other {clients}}",
+    "loadingAria": "Loading clients",
+    "loadError": "Could not load the clients",
+    "noResults": "No clients found",
     "noResultsHint": "Adjust the search or the status filter.",
-    "empty": "No customers yet",
+    "empty": "No clients yet",
     "emptyAction": "Add the first one",
-    "emptyHint": "Add a customer to link documents and contract services."
+    "emptyHint": "Add a client to link documents and contract services."
   },
   "columns": {
     "name": "Name",
@@ -33,7 +33,7 @@
     "delete": "Delete"
   },
   "filters": {
-    "searchLabel": "Search customers",
+    "searchLabel": "Search clients",
     "searchPlaceholder": "Search by name, email or phone",
     "statusAria": "Filter by status",
     "statusAll": "Status: all",
@@ -47,39 +47,39 @@
     "emailInvalid": "Invalid email"
   },
   "create": {
-    "title": "New customer",
+    "title": "New client",
     "description": "You can fill in the rest later.",
-    "error": "Could not create the customer. Try again.",
+    "error": "Could not create the client. Try again.",
     "name": "Name",
-    "namePlaceholder": "Customer name",
+    "namePlaceholder": "Client name",
     "email": "Email",
     "optional": "(optional)",
     "emailPlaceholder": "email@example.com",
     "cancel": "Cancel",
-    "submit": "Create customer"
+    "submit": "Create client"
   },
   "delete": {
-    "title": "Delete customer",
-    "description": "Are you sure you want to delete the customer \"{name}\"? This action cannot be undone.",
+    "title": "Delete client",
+    "description": "Are you sure you want to delete the client \"{name}\"? This action cannot be undone.",
     "cancel": "Cancel",
     "deleting": "Deleting...",
-    "confirm": "Delete customer"
+    "confirm": "Delete client"
   },
   "detail": {
     "noPermissionTitle": "No permission",
-    "noPermission": "You do not have permission to view customers.",
-    "notFound": "Customer not found",
+    "noPermission": "You do not have permission to view clients.",
+    "notFound": "Client not found",
     "notFoundHint": "It may have been deleted.",
-    "loadingAria": "Loading customer",
-    "loadError": "Could not load the customer",
-    "nameLabel": "Customer name",
-    "active": "Active customer",
-    "since": "customer since {date}",
+    "loadingAria": "Loading client",
+    "loadError": "Could not load the client",
+    "nameLabel": "Client name",
+    "active": "Active client",
+    "since": "client since {date}",
     "cancel": "Cancel",
     "saving": "Saving...",
-    "save": "Save customer",
+    "save": "Save client",
     "openFolder": "Open folder",
-    "edit": "Edit customer",
+    "edit": "Edit client",
     "moreActions": "More actions",
     "delete": "Delete"
   },
@@ -91,14 +91,14 @@
     "phonePlaceholder": "(000) 000-0000",
     "document": "Document",
     "documentPlaceholder": "CPF or CNPJ",
-    "portalLoginWarning": "This customer signs in to the portal with this CPF/CNPJ",
+    "portalLoginWarning": "This client signs in to the portal with this CPF/CNPJ",
     "updated": "Updated"
   },
   "metadata": {
     "title": "Custom fields",
     "configure": "Configure",
     "loadError": "Could not load the custom fields.",
-    "empty": "No fields configured. Create fields to store other information about your customers.",
+    "empty": "No fields configured. Create fields to store other information about your clients.",
     "yes": "Yes",
     "no": "No",
     "select": "Select {name}"
@@ -120,7 +120,7 @@
       "noneFound": "No fields found",
       "none": "No custom fields",
       "hintSearch": "Adjust the search.",
-      "hint": "Create a field to store other information about your customers."
+      "hint": "Create a field to store other information about your clients."
     },
     "card": {
       "required": "Required",
@@ -153,7 +153,7 @@
     "form": {
       "new": "New field",
       "createTitle": "Create field",
-      "createDescription": "Create a new custom field to add extra information to customers.",
+      "createDescription": "Create a new custom field to add extra information to clients.",
       "editTitle": "Edit field",
       "editDescription": "Edit the custom field information.",
       "name": "Field name",
@@ -165,7 +165,7 @@
       "options": "Options",
       "createOptionsPlaceholder": "One option per line\nE.g.:\nOption 1\nOption 2\nOption 3",
       "editOptionsPlaceholder": "One option per line",
-      "optionsHint": "Enter one option per line. These options will appear in the customer form.",
+      "optionsHint": "Enter one option per line. These options will appear in the client form.",
       "defaultValue": "Default value (optional)",
       "defaultValuePlaceholder": "Default value for the field",
       "required": "Required field",
@@ -195,8 +195,8 @@
     "invitedAt": "Invited on",
     "activatedAt": "Activated on",
     "lastLogin": "Last access",
-    "notInvited": "This customer has not been invited to the portal yet.",
-    "taxIdMissing": "Add the customer's CPF/CNPJ before inviting",
+    "notInvited": "This client has not been invited to the portal yet.",
+    "taxIdMissing": "Add the client's CPF/CNPJ before inviting",
     "invite": "Invite",
     "resend": "Resend invitation",
     "resending": "Resending…",
@@ -204,7 +204,7 @@
     "revoking": "Revoking…",
     "cancel": "Cancel",
     "revokeTitle": "Revoke portal access",
-    "revokeDescription": "{name} will no longer be able to access the portal. You can invite the customer again later.",
+    "revokeDescription": "{name} will no longer be able to access the portal. You can invite the client again later.",
     "status": {
       "not_invited": "Not invited",
       "invited": "Invitation sent",
@@ -213,10 +213,10 @@
     },
     "inviteDialog": {
       "title": "Invite to the portal",
-      "description": "The customer receives an email to create a password and access the shared documents.",
+      "description": "The client receives an email to create a password and access the shared documents.",
       "email": "Email",
       "emailPlaceholder": "email@example.com",
-      "representativeCallout": "For customers with a CNPJ, enter the legal representative who will access the portal.",
+      "representativeCallout": "For clients with a CNPJ, enter the legal representative who will access the portal.",
       "representativeName": "Representative's name",
       "representativeCpf": "Representative's CPF",
       "cpfPlaceholder": "000.000.000-00",
@@ -235,17 +235,17 @@
     }
   },
   "portalGate": {
-    "checkFailed": "Could not check the customer's portal access.",
-    "invited": "The customer was invited and has not activated access yet.",
-    "disabled": "The customer's portal access is disabled.",
-    "none": "The customer does not have portal access yet. Invite them in Portal access."
+    "checkFailed": "Could not check the client's portal access.",
+    "invited": "The client was invited and has not activated access yet.",
+    "disabled": "The client's portal access is disabled.",
+    "none": "The client does not have portal access yet. Invite them in Portal access."
   },
   "tasks": {
-    "title": "Customer tasks",
+    "title": "Client tasks",
     "new": "New task",
     "loadError": "Could not load the tasks",
     "emptyTitle": "No tasks",
-    "emptyHint": "Give the customer a task with a due date and repetition, and follow its completion here.",
+    "emptyHint": "Give the client a task with a due date and repetition, and follow its completion here.",
     "columns": {
       "task": "Task",
       "due": "Due date",
@@ -278,13 +278,13 @@
       "nextAuto": "The next occurrence is created automatically.",
       "completeSimple": "The task will be shown as completed.",
       "cancelRepeats": "Cancelling ends the repetition: the next occurrences will be cancelled too.",
-      "cancelSimple": "The task stops being shown to the customer.",
+      "cancelSimple": "The task stops being shown to the client.",
       "back": "Back",
       "completeAction": "Mark as completed",
       "cancelAction": "Cancel task"
     },
     "toast": {
-      "created": "Task sent to the customer",
+      "created": "Task sent to the client",
       "createError": "Error creating the task",
       "updated": "Task updated",
       "updateError": "Error updating the task",
@@ -295,13 +295,13 @@
     }
   },
   "taskDialog": {
-    "createTitle": "New task for the customer",
+    "createTitle": "New task for the client",
     "editTitle": "Edit task",
-    "description": "The customer will see the task on the portal and can mark it as completed there.",
+    "description": "The client will see the task on the portal and can mark it as completed there.",
     "title": "Title",
     "titlePlaceholder": "E.g.: Send the income statement",
     "descriptionLabel": "Description",
-    "descriptionPlaceholder": "Explain what the customer should do (optional)",
+    "descriptionPlaceholder": "Explain what the client should do (optional)",
     "due": "Due date",
     "duePast": "The due date cannot be in the past",
     "recurrence": "Repetition",
@@ -313,8 +313,8 @@
     },
     "document": "Document",
     "noDocument": "None",
-    "documentsError": "Could not load the customer's documents.",
-    "documentHint": "The chosen document becomes visible to the customer on the portal.",
+    "documentsError": "Could not load the client's documents.",
+    "documentHint": "The chosen document becomes visible to the client on the portal.",
     "cancel": "Cancel",
     "saving": "Saving…",
     "save": "Save",
@@ -325,7 +325,7 @@
     "request": "Request document",
     "loadError": "Could not load the requests",
     "emptyTitle": "No requests",
-    "emptyHint": "Ask the customer for a document and follow the submission here.",
+    "emptyHint": "Ask the client for a document and follow the submission here.",
     "columns": {
       "title": "Title",
       "due": "Due date",
@@ -350,43 +350,43 @@
     "confirm": {
       "acceptTitle": "Accept the submitted files?",
       "cancelTitle": "Cancel this request?",
-      "acceptBody": "The files are kept in the customer's folder and the request is completed.",
-      "cancelBody": "The customer no longer sees the request on the portal.",
+      "acceptBody": "The files are kept in the client's folder and the request is completed.",
+      "cancelBody": "The client no longer sees the request on the portal.",
       "back": "Back",
       "acceptAction": "Accept",
       "cancelAction": "Cancel request"
     },
     "toast": {
-      "created": "Request sent to the customer",
+      "created": "Request sent to the client",
       "createError": "Error requesting the document",
       "cancelled": "Request cancelled",
       "cancelError": "Error cancelling the request",
       "accepted": "Document accepted",
       "acceptError": "Error accepting the document",
-      "rejected": "Document rejected; the customer can submit it again",
+      "rejected": "Document rejected; the client can submit it again",
       "rejectError": "Error rejecting the document"
     }
   },
   "requestDialog": {
-    "title": "Request a document from the customer",
-    "description": "The customer will see the request on the portal and can upload the file there.",
+    "title": "Request a document from the client",
+    "description": "The client will see the request on the portal and can upload the file there.",
     "titleLabel": "Title",
     "titlePlaceholder": "E.g.: Proof of address",
     "descriptionLabel": "Description",
-    "descriptionPlaceholder": "Explain what the customer should send (optional)",
+    "descriptionPlaceholder": "Explain what the client should send (optional)",
     "due": "Due date",
     "folder": "Destination folder",
     "foldersError": "Could not load the folders.",
-    "folderMissing": "The customer's folder was not found.",
+    "folderMissing": "The client's folder was not found.",
     "folderHintStep": "If none is chosen, the file goes to the service folder.",
-    "folderHint": "If none is chosen, the file goes to the customer's folder.",
+    "folderHint": "If none is chosen, the file goes to the client's folder.",
     "cancel": "Cancel",
     "sending": "Sending…",
     "submit": "Request"
   },
   "rejectDialog": {
     "title": "Reject document",
-    "description": "The customer will see the reason and can submit \"{title}\" again.",
+    "description": "The client will see the reason and can submit \"{title}\" again.",
     "reason": "Reason",
     "reasonPlaceholder": "E.g.: the image is cut off",
     "cancel": "Cancel",
@@ -394,15 +394,15 @@
   },
   "shareDialog": {
     "title": "Show on the portal",
-    "description": "The customer will be able to see \"{name}\" in the document's current version.",
-    "notify": "Notify the customer by email",
+    "description": "The client will be able to see \"{name}\" in the document's current version.",
+    "notify": "Notify the client by email",
     "cancel": "Cancel",
     "sharing": "Sharing…",
     "confirm": "Show on the portal"
   },
   "linkDialog": {
     "title": "Link document",
-    "description": "Select a document to link to this customer",
+    "description": "Select a document to link to this client",
     "search": "Search document",
     "searchPlaceholder": "Type the document name...",
     "searchError": "Could not search the documents.",
@@ -414,8 +414,8 @@
   },
   "uploadDialog": {
     "title": "Upload document",
-    "descriptionPicker": "Upload a new document and link it to this customer.",
-    "descriptionFolder": "The document will be saved in the customer's folder and linked to them.",
+    "descriptionPicker": "Upload a new document and link it to this client.",
+    "descriptionFolder": "The document will be saved in the client's folder and linked to them.",
     "selectFolder": "Select folder",
     "foldersError": "Could not load the folders.",
     "file": "File",
@@ -432,7 +432,7 @@
     "link": "Link document",
     "loadError": "Could not load the documents",
     "emptyTitle": "No linked documents",
-    "emptyHint": "Link contracts and other files of this customer.",
+    "emptyHint": "Link contracts and other files of this client.",
     "columns": {
       "name": "Name",
       "linkedAt": "Linked on",
@@ -443,7 +443,7 @@
     "updatePortal": "Update on the portal",
     "openAria": "Open {name}",
     "unlinkAria": "Unlink {name}",
-    "unlinkConfirm": "Are you sure you want to unlink this document from the customer?",
+    "unlinkConfirm": "Are you sure you want to unlink this document from the client?",
     "toast": {
       "linked": "Document linked successfully",
       "linkError": "Error linking the document",
@@ -472,7 +472,7 @@
   "serviceFlows": {
     "list": {
       "title": "Services",
-      "description": "The step templates you hire for each customer.",
+      "description": "The step templates you hire for each client.",
       "new": "New service",
       "panelAria": "Service list",
       "searchLabel": "Search services",
@@ -484,7 +484,7 @@
       "noResultsHint": "Adjust the search or the status filter.",
       "empty": "No services yet",
       "emptyAction": "Create the first one",
-      "emptyHint": "Build the steps of a service to hire it for your customers.",
+      "emptyHint": "Build the steps of a service to hire it for your clients.",
       "columns": {
         "name": "Service"
       },
@@ -519,7 +519,7 @@
         "optional": "(optional)",
         "descriptionPlaceholder": "Describe the service",
         "folderTemplate": "Default service folders",
-        "folderTemplateHelper": "Created inside the service folder when it starts for a customer.",
+        "folderTemplateHelper": "Created inside the service folder when it starts for a client.",
         "active": "Active"
       },
       "stepDialog": {
@@ -565,7 +565,7 @@
         "addTitle": "Add document",
         "description": "Document required in the step \"{step}\".",
         "name": "Document name",
-        "namePlaceholder": "E.g. Customer ID card",
+        "namePlaceholder": "E.g. Client ID card",
         "cancel": "Cancel",
         "save": "Save document"
       }
@@ -597,7 +597,7 @@
       "hire": "Hire service",
       "loadError": "Could not load the hired services",
       "emptyTitle": "No hired services",
-      "emptyHint": "Hire a service to track the steps and entries of this customer.",
+      "emptyHint": "Hire a service to track the steps and entries of this client.",
       "currentStep": "Current step: {name}",
       "progress": "{done} of {total, plural, =1 {# step} other {# steps}} completed",
       "hide": "Hide steps",
@@ -606,7 +606,7 @@
     },
     "createDialog": {
       "title": "Hire service",
-      "description": "Select a service to hire for this customer",
+      "description": "Select a service to hire for this client",
       "service": "Service",
       "servicePlaceholder": "Select a service",
       "servicesError": "Could not load the services.",
@@ -625,7 +625,7 @@
       "sent": "Sent",
       "missing": "Not sent yet",
       "open": "Open",
-      "requestFromCustomer": "Request from customer",
+      "requestFromCustomer": "Request from client",
       "send": "Send",
       "complete": "Complete step",
       "sendToComplete": "Send {names} to complete."

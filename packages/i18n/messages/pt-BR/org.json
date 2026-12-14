@@ -437,6 +437,8 @@
       "createRequest": "Solicitar",
       "linkDocuments": "Vincular documentos",
       "manageFields": "Gerenciar campos",
+      "portalManage": "Gerenciar portal",
+      "portalShare": "Compartilhar no portal",
       "securityAlertsView": "Visualizar alertas",
       "securityAlertsResolve": "Resolver alertas"
     },

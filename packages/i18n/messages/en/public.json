@@ -139,8 +139,8 @@
       "description": "Configurable document approval flows with policies based on organizational roles. Lets you create sequential workflows with approvers, deadlines (SLA), delegation and a complete history."
     },
     "customerManagement": {
-      "name": "Customer Management",
-      "description": "Complete customer management with dynamic fields and integration with documents"
+      "name": "Client Management",
+      "description": "Complete client management with dynamic fields and integration with documents"
     }
   },
   "textPage": {

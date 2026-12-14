@@ -26,14 +26,13 @@ export type Customer = {
   updatedAt: string;
 };
 
+/** Matches the API's list response: the paging fields sit next to `data`. */
 type CustomersListResponse = {
   data: Customer[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
 };
 
 export const useCustomersListQuery = (
