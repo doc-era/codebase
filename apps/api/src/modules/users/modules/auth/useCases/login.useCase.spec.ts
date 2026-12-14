@@ -421,6 +421,116 @@ describe('LoginUseCase', () => {
     });
   });
 
+  describe('account enumeration (#113)', () => {
+    const errorOf = async (params: { email: string; password: string }) => {
+      const error = await loginUseCase.execute(params).then(
+        () => {
+          throw new Error('login unexpectedly succeeded');
+        },
+        (e: unknown) => e,
+      );
+      const { status, code } = error as { status: number; code: string };
+      const { message } = error as Error;
+      return { status, code, message };
+    };
+
+    const userWith = async (
+      prefix: string,
+      data: Partial<{
+        isActive: boolean;
+        emailVerifiedAt: Date | null;
+      }>,
+    ) => {
+      const email = generateUniqueEmail(prefix);
+      await createUser({
+        data: {
+          email,
+          password: await bcrypt.hash('correctPassword', 12),
+          emailVerifiedAt: new Date(),
+          isActive: true,
+          ...data,
+        },
+      });
+      return email;
+    };
+
+    it('answers a wrong password on an unconfirmed, disabled or unknown account exactly like a plain wrong password', async () => {
+      const wrongPassword = await errorOf({
+        email: await userWith('enum-wrong', {}),
+        password: 'wrongPassword',
+      });
+      const missing = await errorOf({
+        email: generateUniqueEmail('enum-missing'),
+        password: 'wrongPassword',
+      });
+      const unconfirmed = await errorOf({
+        email: await userWith('enum-unconfirmed', { emailVerifiedAt: null }),
+        password: 'wrongPassword',
+      });
+      const disabled = await errorOf({
+        email: await userWith('enum-disabled', { isActive: false }),
+        password: 'wrongPassword',
+      });
+
+      expect(wrongPassword).toEqual({
+        status: 401,
+        code: 'errors.auth.invalidCredentials',
+        message: expect.any(String),
+      });
+      expect(missing).toEqual(wrongPassword);
+      expect(unconfirmed).toEqual(wrongPassword);
+      expect(disabled).toEqual(wrongPassword);
+    });
+
+    it('takes about as long for an unknown e-mail as for a wrong password (runs bcrypt either way)', async () => {
+      const email = await userWith('enum-timing', {});
+      const timed = async (params: { email: string; password: string }) => {
+        const started = performance.now();
+        await errorOf(params);
+        return performance.now() - started;
+      };
+
+      const wrongPassword = await timed({ email, password: 'wrongPassword' });
+      const missing = await timed({
+        email: generateUniqueEmail('enum-timing-missing'),
+        password: 'wrongPassword',
+      });
+
+      // bcrypt at cost 12 dominates both; skipping it makes `missing` a few ms.
+      expect(missing).toBeGreaterThan(wrongPassword / 2);
+    });
+
+    it('still counts failed attempts on an unconfirmed account', async () => {
+      const email = await userWith('enum-unconfirmed-count', {
+        emailVerifiedAt: null,
+      });
+
+      await errorOf({ email, password: 'wrongPassword' });
+
+      const user = await userModel.findOne({ where: { email } });
+      expect(user?.failedLoginAttempts).toBe(1);
+    });
+
+    it('answers a locked account with accountLocked whatever the password, so the lock is not a password oracle', async () => {
+      const email = generateUniqueEmail('enum-locked');
+      await createUser({
+        data: {
+          email,
+          password: await bcrypt.hash('correctPassword', 12),
+          emailVerifiedAt: new Date(),
+          isActive: true,
+          lockedUntil: new Date(Date.now() + 30 * 60 * 1000),
+        },
+      });
+
+      const right = await errorOf({ email, password: 'correctPassword' });
+      const wrong = await errorOf({ email, password: 'wrongPassword' });
+
+      expect(right.code).toBe('errors.auth.accountLocked');
+      expect(wrong).toEqual(right);
+    });
+  });
+
   describe('Edge Cases', () => {
     it('should handle user with no organizations', async () => {
       const email = generateUniqueEmail('no-orgs');

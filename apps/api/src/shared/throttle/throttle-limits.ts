@@ -28,6 +28,9 @@ export const LOGIN_THROTTLE = { default: { limit: 5, ttl: MINUTE } };
 export const FORGOT_PASSWORD_THROTTLE = {
   default: { limit: 5, ttl: 15 * MINUTE },
 };
+export const RESEND_VERIFICATION_THROTTLE = {
+  default: { limit: 5, ttl: 15 * MINUTE },
+};
 export const VERIFY_CODE_THROTTLE = { default: { limit: 5, ttl: MINUTE } };
 export const BIOMETRIC_GENERATE_THROTTLE = {
   default: { limit: 10, ttl: MINUTE },
