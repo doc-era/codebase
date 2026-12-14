@@ -1,7 +1,6 @@
 import { defaultLocale, type Locale } from '@doc-era/i18n';
 import { I18nService } from '../../../../../shared/i18n/i18n.service';
-import { Injectable, Logger, HttpStatus } from '@nestjs/common';
-import { AppException } from '../../../../../shared/i18n/app.exception';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import { ConfigService } from '@nestjs/config';
@@ -57,16 +56,14 @@ export class ResendVerificationEmailUseCase
       transaction,
     });
 
-    if (!user) {
-      throw new AppException(HttpStatus.NOT_FOUND, 'errors.auth.userNotFound');
-    }
+    // Same answer whether the e-mail is unknown, already verified or pending,
+    // so this route can't be used to check which e-mails have accounts (#113).
+    const response = {
+      message: this.i18n.t(locale, 'auth.api.verificationSent'),
+    };
 
-    // Check if already verified
-    if (user.emailVerifiedAt) {
-      throw new AppException(
-        HttpStatus.BAD_REQUEST,
-        'errors.auth.emailAlreadyVerified',
-      );
+    if (!user || user.emailVerifiedAt) {
+      return response;
     }
 
     // Generate new verification token
@@ -113,8 +110,6 @@ export class ResendVerificationEmailUseCase
       }
     });
 
-    return {
-      message: this.i18n.t(locale, 'auth.api.verificationSent'),
-    };
+    return response;
   }
 }

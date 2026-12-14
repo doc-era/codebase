@@ -4,6 +4,7 @@ import { AppException } from '../../../../../shared/i18n/app.exception';
 import { Sequelize } from 'sequelize-typescript';
 import { Transaction } from 'sequelize';
 import * as bcrypt from 'bcrypt';
+import { randomBytes } from 'node:crypto';
 import { signUserAccessToken } from '../../../../../shared/auth/jwt-config';
 import { IUseCase } from '../../../../../shared/useCases/use_case.interface';
 import User from '../../../../../database/models/user.model';
@@ -12,6 +13,12 @@ import OrganizationMember from '../../../../../database/models/organization-memb
 import Organization from '../../../../../database/models/organization.model';
 import OrganizationPermissionSet from '../../../../../database/models/organization-permission-set.model';
 import OrganizationPermission from '../../../../../database/models/organization-permission.model';
+
+// Same cost as real password hashes (register uses 12), so comparing against
+// it takes as long as checking a real account. Built once, on first use.
+let dummyHash: Promise<string> | undefined;
+const dummyPasswordHash = () =>
+  (dummyHash ??= bcrypt.hash(randomBytes(32).toString('hex'), 12));
 
 type Params = {
   email: string;
@@ -72,6 +79,15 @@ export class LoginUseCase implements IUseCase<Params, Response> {
       transaction,
     });
 
+    // Always run bcrypt, against a dummy hash when there is no such user, and
+    // say nothing about the account until the password is proven right: a
+    // missing, unconfirmed or disabled account must look exactly like a wrong
+    // password, in both answer and timing (#113).
+    const isPasswordValid = await bcrypt.compare(
+      password,
+      user?.password ?? (await dummyPasswordHash()),
+    );
+
     if (!user) {
       throw new AppException(
         HttpStatus.UNAUTHORIZED,
@@ -79,23 +95,9 @@ export class LoginUseCase implements IUseCase<Params, Response> {
       );
     }
 
-    // Check if user is active
-    if (!user.isActive) {
-      throw new AppException(
-        HttpStatus.UNAUTHORIZED,
-        'errors.auth.accountDisabled',
-      );
-    }
-
-    // Check if email is verified
-    if (!user.emailVerifiedAt) {
-      throw new AppException(
-        HttpStatus.BAD_REQUEST,
-        'errors.auth.emailNotConfirmed',
-      );
-    }
-
-    // Check if account is locked
+    // A locked account answers the same whatever the password, so the lock
+    // never confirms a guess. It reveals that the account exists, but only
+    // after repeated failures on it (and login is throttled per IP).
     if (user.lockedUntil && user.lockedUntil > new Date()) {
       throw new AppException(
         HttpStatus.UNAUTHORIZED,
@@ -103,8 +105,6 @@ export class LoginUseCase implements IUseCase<Params, Response> {
       );
     }
 
-    // Verify password
-    const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
       // Increment failed login attempts
       await this.userModel.increment('failedLoginAttempts', {
@@ -128,6 +128,22 @@ export class LoginUseCase implements IUseCase<Params, Response> {
       throw new AppException(
         HttpStatus.UNAUTHORIZED,
         'errors.auth.invalidCredentials',
+      );
+    }
+
+    // From here the caller proved they own the account, so it is safe to
+    // say why they can't sign in.
+    if (!user.isActive) {
+      throw new AppException(
+        HttpStatus.UNAUTHORIZED,
+        'errors.auth.accountDisabled',
+      );
+    }
+
+    if (!user.emailVerifiedAt) {
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'errors.auth.emailNotConfirmed',
       );
     }
 

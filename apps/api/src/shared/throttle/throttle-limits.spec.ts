@@ -16,6 +16,7 @@ import { ScheduledJobsController } from '../../modules/scheduled-jobs/scheduled-
 import { LoginController as UserLoginController } from '../../modules/users/modules/auth/controllers/login.controller';
 import { LoginController as AdminLoginController } from '../../modules/admin/modules/auth/controllers/login.controller';
 import { ForgotPasswordController } from '../../modules/users/modules/auth/controllers/forgot-password.controller';
+import { ResendVerificationController } from '../../modules/users/modules/auth/controllers/resend-verification.controller';
 import { VerifySigningCodeController } from '../../modules/organizations/modules/document-signer/controllers/verify-signing-code.controller';
 import { VerifyDownloadCodeController } from '../../modules/organizations/modules/document-signer/controllers/verify-download-code.controller';
 import { GenerateQRCodeController } from '../../modules/biometric-verification/controllers/generate-qr-code.controller';
@@ -144,6 +145,7 @@ describe('throttle wiring on real controllers', () => {
     [UserLoginController, 'login', 5],
     [AdminLoginController, 'login', 5],
     [ForgotPasswordController, 'forgotPassword', 5],
+    [ResendVerificationController, 'resendVerification', 5],
     [VerifySigningCodeController, 'handle', 5],
     [VerifyDownloadCodeController, 'handle', 5],
     [GenerateQRCodeController, 'handle', 10],

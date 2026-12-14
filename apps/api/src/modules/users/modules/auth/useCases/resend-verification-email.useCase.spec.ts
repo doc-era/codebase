@@ -126,40 +126,53 @@ describe('ResendVerificationEmailUseCase', () => {
     });
   });
 
-  describe('Failure Cases', () => {
-    it('should throw error for non-existent email', async () => {
-      const params = {
-        email: generateUniqueEmail('nonexistent'),
-      };
+  describe('account enumeration (#113)', () => {
+    const sent = getMessages('pt-BR').auth.api.verificationSent;
 
-      await expect(
-        resendVerificationEmailUseCase.execute(params),
-      ).rejects.toMatchObject({
-        status: 404,
-        code: 'errors.auth.userNotFound',
+    const withSendSpy = async (
+      fn: (send: jest.SpyInstance) => Promise<void>,
+    ) => {
+      const send = jest
+        .spyOn(module.get(SendEmailUseCase), 'execute')
+        .mockResolvedValue(undefined as any);
+      try {
+        await fn(send);
+      } finally {
+        send.mockRestore();
+      }
+    };
+
+    it('answers an unknown e-mail like an unconfirmed one, and sends nothing', async () => {
+      await withSendSpy(async (send) => {
+        const result = await resendVerificationEmailUseCase.execute({
+          email: generateUniqueEmail('nonexistent'),
+        });
+
+        expect(result).toEqual({ message: sent });
+        expect(send).not.toHaveBeenCalled();
       });
     });
 
-    it('should throw error if email already verified', async () => {
-      const email = generateUniqueEmail('already-verified');
+    it('answers an already-verified e-mail like an unconfirmed one, and sends nothing', async () => {
+      await withSendSpy(async (send) => {
+        const email = generateUniqueEmail('already-verified');
+        const verifiedAt = new Date();
+        const user = await createUser({
+          data: { email, emailVerifiedAt: verifiedAt },
+        });
 
-      await createUser({
-        data: {
-          email,
-          emailVerifiedAt: new Date(), // Already verified
-        },
+        const result = await resendVerificationEmailUseCase.execute({ email });
+
+        expect(result).toEqual({ message: sent });
+        expect(send).not.toHaveBeenCalled();
+        const after = await userModel.findByPk(user.id);
+        expect(after?.emailVerificationToken).toBe(user.emailVerificationToken);
       });
+    });
 
-      const params = {
-        email,
-      };
-
-      await expect(
-        resendVerificationEmailUseCase.execute(params),
-      ).rejects.toMatchObject({
-        status: 400,
-        code: 'errors.auth.emailAlreadyVerified',
-      });
+    it('words the answer so it does not confirm the account exists', () => {
+      expect(sent).toMatch(/^Se /);
+      expect(getMessages('en').auth.api.verificationSent).toMatch(/^If /);
     });
   });
 
@@ -318,9 +331,8 @@ describe('ResendVerificationEmailUseCase', () => {
 
       await expect(
         resendVerificationEmailUseCase.execute(params),
-      ).rejects.toMatchObject({
-        status: 404,
-        code: 'errors.auth.userNotFound',
+      ).resolves.toEqual({
+        message: getMessages('pt-BR').auth.api.verificationSent,
       });
     });
 

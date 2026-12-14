@@ -8,6 +8,8 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { requestLocale } from '../../../../../shared/i18n/request-locale';
+import { Throttle } from '@nestjs/throttler';
+import { RESEND_VERIFICATION_THROTTLE } from '../../../../../shared/throttle/throttle-limits';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { ResendVerificationEmailUseCase } from '../useCases/resend-verification-email.useCase';
 import { ResendVerificationDto } from '../dtos/resend-verification.dto';
@@ -20,19 +22,13 @@ export class ResendVerificationController {
   ) {}
 
   @Post('resend-verification')
+  @Throttle(RESEND_VERIFICATION_THROTTLE)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Reenviar email de verificação' })
   @ApiResponse({
     status: 200,
-    description: 'Email de verificação enviado com sucesso',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Usuário não encontrado',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Email já foi verificado',
+    description:
+      'Sempre a mesma resposta, exista ou não uma conta pendente para o email (o email só é enviado se existir)',
   })
   async resendVerification(
     @Body() dto: ResendVerificationDto,
