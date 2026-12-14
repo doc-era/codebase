@@ -33,7 +33,7 @@
     "heightNumber": "Height must be a number",
     "heightMin": "Height must be at least 30",
     "userIdUuid": "User ID must be a valid UUID",
-    "customerIdUuid": "Customer ID must be a valid UUID",
+    "customerIdUuid": "Client ID must be a valid UUID",
     "nameRequired": "Name is required",
     "nameString": "Name must be a string",
     "isExternalBoolean": "isExternal must be a boolean",

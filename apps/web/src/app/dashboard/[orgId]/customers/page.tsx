@@ -122,7 +122,7 @@ export default function CustomersPage({ params }: Props) {
       sorting,
     },
     onSortingChange: setSorting,
-    pageCount: data?.pagination?.totalPages || 0,
+    pageCount: data?.totalPages || 0,
   });
 
   const handleClearFilters = () => {
@@ -144,8 +144,7 @@ export default function CustomersPage({ params }: Props) {
     );
   }
 
-  const pagination = data?.pagination;
-  const totalCustomers = pagination?.total || 0;
+  const totalCustomers = data?.total || 0;
   const rows = table.getRowModel().rows;
   const filtering = Boolean(debouncedSearch) || statusFilter !== "all";
 
@@ -251,7 +250,7 @@ export default function CustomersPage({ params }: Props) {
         {totalCustomers > 0 && (
           <Pagination
             page={page}
-            totalPages={pagination?.totalPages || 1}
+            totalPages={data?.totalPages || 1}
             pageSize={pageSize}
             onPageChange={setPage}
             onPageSizeChange={setPageSize}

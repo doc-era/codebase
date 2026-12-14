@@ -16,6 +16,8 @@ type Response = {
   organizationId: string;
   userId: string | null;
   memberId: string | null;
+  /** Same field as the list endpoint, so the web names the actor the same way in both. */
+  memberName: string | null;
   member: {
     id: string;
     name: string;
@@ -73,6 +75,10 @@ export class GetAuditLogDetailsUseCase implements IUseCase<Params, Response> {
       organizationId: log.organizationId,
       userId: log.userId,
       memberId: log.memberId,
+      memberName:
+        [log.member?.user?.firstName, log.member?.user?.lastName]
+          .filter(Boolean)
+          .join(' ') || null,
       member: log.member
         ? {
             id: log.member.id,

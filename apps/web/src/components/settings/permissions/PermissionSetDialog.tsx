@@ -46,6 +46,8 @@ const ACTION_LABELS: Record<string, MessageKey> = {
   create_request: "org.permissions.actions.createRequest",
   link_documents: "org.permissions.actions.linkDocuments",
   manage_fields: "org.permissions.actions.manageFields",
+  portal_manage: "org.permissions.actions.portalManage",
+  portal_share: "org.permissions.actions.portalShare",
   "security_alerts.view": "org.permissions.actions.securityAlertsView",
   "security_alerts.resolve": "org.permissions.actions.securityAlertsResolve",
 };
